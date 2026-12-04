@@ -47,7 +47,7 @@ NTR_core::NTR_core()
 	core_mmu.nds7_timer = &core_cpu_nds7.controllers.timer;
 
 	db_unit.debug_mode = false;
-	//db_unit.display_cycles = false;
+	db_unit.display_cycles = false;
 	db_unit.print_all = false;
 	db_unit.print_pc = false;
 	db_unit.last_command = "n";
@@ -56,6 +56,10 @@ NTR_core::NTR_core()
 	db_unit.breakpoints.clear();
 	db_unit.watchpoint_addr.clear();
 	db_unit.watchpoint_val.clear();
+
+	db_unit.watchpoint_reg_id.clear();
+	db_unit.watchpoint_reg_val.clear();
+	db_unit.watchpoint_old_reg.clear();
 
 	//Advanced debugging
 	#ifdef GBE_DEBUG
@@ -77,8 +81,7 @@ NTR_core::NTR_core()
 	std::cout<<"GBE::Launching NDS core\n";
 
 	//OSD
-	config::osd_message = "NDS CORE INIT";
-	config::osd_count = 180;
+	set_osd_msg("NDS CORE INIT");
 }
 
 /****** Start the core ******/
@@ -209,8 +212,7 @@ bool NTR_core::load_state(u8 slot)
 	
 	if(!test.good())
 	{
-		config::osd_message = "INVALID SAVE STATE " + util::to_str(slot);
-		config::osd_count = 180;
+		set_osd_msg("INVALID SAVE STATE " + util::to_str(slot));
 		return false;
 	}
 
@@ -237,8 +239,7 @@ bool NTR_core::load_state(u8 slot)
 	std::cout<<"GBE::Loaded state " << state_file << "\n";
 
 	//OSD
-	config::osd_message = "LOADED STATE " + util::to_str(slot);
-	config::osd_count = 180;
+	set_osd_msg("LOADED STATE " + util::to_str(slot));
 
 	return true;
 }
@@ -271,8 +272,7 @@ bool NTR_core::save_state(u8 slot)
 	std::cout<<"GBE::Saved state " << state_file << "\n";
 
 	//OSD
-	config::osd_message = "SAVED STATE " + util::to_str(slot);
-	config::osd_count = 180;
+	set_osd_msg("SAVED STATE " + util::to_str(slot));
 
 	return true;
 }
@@ -921,8 +921,7 @@ void NTR_core::handle_hotkey(SDL_Event& event)
 		util::save_image(core_cpu_nds9.controllers.video.final_screen, save_name, true);
 
 		//OSD
-		config::osd_message = "SAVED SCREENSHOT";
-		config::osd_count = 180;
+		set_osd_msg("SAVED SCREENSHOT");
 	}
 
 	//Start CLI debugger on F7

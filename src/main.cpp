@@ -21,16 +21,7 @@
 int main(int argc, char* args[])
 {
 	std::cout<<"GBE+ 1.10 [SDL]\n";
-
-	if(!gbe_info::get_hash().empty())
-	{
-		std::cout<<"Revision: " << gbe_info::get_hash() << "\n\n";
-	}
-
-	else
-	{
-		std::cout<<"Revision: N/A\n\n";
-	}
+	print_build_info();
 
 	core_emu* gbe_plus = NULL;
 
@@ -38,6 +29,8 @@ int main(int argc, char* args[])
 	SDL_Init(SDL_INIT_VIDEO);
 
 	//Grab command-line arguments
+	config::gbe_exec_filename = util::get_filename_from_path(args[0]);
+
 	for(int x = 1; x < argc; x++) 
 	{ 
 		std::string temp_arg = args[x];

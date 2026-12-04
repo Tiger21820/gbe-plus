@@ -106,7 +106,17 @@ void AGB_MMU::reset()
 			break;
 
 		case AGB_RUMBLE:
-			gpio.type = GPIO_RUMBLE;
+			//Prioritize GB Player Rumble support if enabled
+			if(config::sio_device != SIO_GB_PLAYER_RUMBLE)
+			{
+				gpio.type = GPIO_RUMBLE;
+			}
+
+			else
+			{
+				gpio.type = GPIO_DISABLED;
+			}
+
 			break;
 
 		case AGB_GYRO_SENSOR:
@@ -216,14 +226,14 @@ u8 AGB_MMU::read_u8(u32 address)
 			address &= 0x3007FFF;
 			break;
 
-		//Pallete RAM 32KB mirror
+		//Palette RAM 1KB mirror
 		case 0x5:
-			address &= 0x5007FFF;
+			address &= 0x50003FF;
 			break;
 
-		//OAM 32KB mirror
+		//OAM 1KB mirror
 		case 0x7:
-			address &= 0x7007FFF;
+			address &= 0x70003FF;
 			break;
 
 		//ROM Waitstate 0
@@ -266,7 +276,7 @@ u8 AGB_MMU::read_u8(u32 address)
 		//SRAM Mirror
 		case 0xE:
 		case 0xF:
-			if(current_save_type == SRAM) { address &= 0xF007FFF; }
+			if(current_save_type == SRAM) { address &= 0xE007FFF; }
 			else if(config::cart_type == AGB_PLAY_YAN) { return read_play_yan(address); }
 			else if(config::cart_type == AGB_GLUCOBOY) { return read_glucoboy(address); }
 			else if(config::cart_type == AGB_TV_TUNER) { return read_tv_tuner(address); }
@@ -623,14 +633,14 @@ void AGB_MMU::write_u8(u32 address, u8 value)
 			address &= 0x3007FFF;
 			break;
 
-		//Pallete RAM 32KB mirror
+		//Palette RAM 1KB mirror
 		case 0x5:
-			address &= 0x5007FFF;
+			address &= 0x50003FF;
 			break;
 
-		//OAM 32KB mirror
+		//OAM 1KB mirror
 		case 0x7:
-			address &= 0x7007FFF;
+			address &= 0x70003FF;
 			break;
 
 		//ROM Waitstate 0
@@ -663,7 +673,7 @@ void AGB_MMU::write_u8(u32 address, u8 value)
 		//SRAM Mirror
 		case 0xE:
 		case 0xF:
-			if(current_save_type == SRAM) { address &= 0xF007FFF; }
+			if(current_save_type == SRAM) { address &= 0xE007FFF; }
 			else if(config::cart_type == AGB_PLAY_YAN) { write_play_yan(address, value); }
 			else if(config::cart_type == AGB_GLUCOBOY) { write_glucoboy(address, value); }
 			else if(config::cart_type == AGB_TV_TUNER) { write_tv_tuner(address, value); }
@@ -1313,11 +1323,13 @@ void AGB_MMU::write_u8(u32 address, u8 value)
 		
 		//Sound Channel 1 Control - Sweep Parameters
 		case SND1CNT_L:
-			memory_map[address] = value;
+			memory_map[address] = value & 0x7F;
 			apu_stat->channel[0].sweep_shift = value & 0x7;
 			apu_stat->channel[0].sweep_direction = (value & 0x8) ? 1 : 0;
 			apu_stat->channel[0].sweep_time = (value >> 4) & 0x7;
 			break;
+
+		case SND1CNT_L+1: break;
 
 		//Sound Channel 1 Control - Duration, Duty Cycle, Envelope, Volume
 		case SND1CNT_H:
@@ -1574,7 +1586,7 @@ void AGB_MMU::write_u8(u32 address, u8 value)
 
 		//General Sound Control - Volumes
 		case SNDCNT_L:
-			memory_map[address] = value;
+			memory_map[address] = (value & 0x77);
 
 			switch(value & 0x7)
 			{
@@ -1617,8 +1629,7 @@ void AGB_MMU::write_u8(u32 address, u8 value)
 
 		//General Sound Control - Master Volumes + Enabled DMA Channels
 		case SNDCNT_H:
-		case SNDCNT_H+1:
-			memory_map[address] = value;
+			memory_map[address] = value & 0x0F;
 
 			switch(memory_map[SNDCNT_H] & 0x3)
 			{
@@ -1630,6 +1641,10 @@ void AGB_MMU::write_u8(u32 address, u8 value)
 
 			apu_stat->dma[0].master_volume = (memory_map[SNDCNT_H] & 0x4) ? config::volume : (config::volume >> 1);
 			apu_stat->dma[1].master_volume = (memory_map[SNDCNT_H] & 0x8) ? config::volume : (config::volume >> 1);
+			break;
+
+		case SNDCNT_H+1:
+			memory_map[address] = value & 0x77;
 
 			apu_stat->dma[0].right_enable = (memory_map[SNDCNT_H+1] & 0x1) ? true : false;
 			apu_stat->dma[0].left_enable = (memory_map[SNDCNT_H+1] & 0x2) ? true : false;
@@ -1640,7 +1655,6 @@ void AGB_MMU::write_u8(u32 address, u8 value)
 			apu_stat->dma[1].timer = (memory_map[SNDCNT_H+1] & 0x40) ? 1 : 0;
 			break;
 			
-
 		//Wave RAM
 		case WAVERAM0_L : apu_stat->waveram_data[(apu_stat->waveram_bank_rw << 4)] = value; break;
 		case WAVERAM0_L+1: apu_stat->waveram_data[(apu_stat->waveram_bank_rw << 4) + 1] = value; break;

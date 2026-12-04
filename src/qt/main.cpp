@@ -16,16 +16,7 @@
 int main(int argc, char* args[]) 
 {
 	std::cout<<"GBE+ 1.10 [Qt]\n";
-
-	if(!gbe_info::get_hash().empty())
-	{
-		std::cout<<"Revision: " << gbe_info::get_hash() << "\n\n";
-	}
-
-	else
-	{
-		std::cout<<"Revision: N/A\n\n";
-	}
+	print_build_info();
 
 	config::use_external_interfaces = true;
 
@@ -33,6 +24,8 @@ int main(int argc, char* args[])
 	QApplication app(argc, args);
 
 	//Grab command-line arguments
+	config::gbe_exec_filename = util::get_filename_from_path(args[0]);
+
 	for(int x = 1; x < argc; x++) 
 	{ 
 		std::string temp_arg = args[x];
@@ -46,7 +39,16 @@ int main(int argc, char* args[])
 	SDL_Init(SDL_INIT_EVERYTHING);
 	SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS,"1");
 
-	QIcon icon(QString::fromStdString(config::cfg_path + "data/icons/gbe_plus.png")); 
+	//Make icon for application window. Note, this does not work on Wayland. Desktop file is required.
+	QIcon icon(QString::fromStdString(config::cfg_path + "data/icons/gbe_plus.png"));
+	
+	//Get desktop file if applicable
+	std::string desktop_file = get_desktop_file();
+
+	if(!desktop_file.empty())
+	{
+		QGuiApplication::setDesktopFileName(QString::fromStdString(desktop_file));
+	}
 
 	window.resize(450, 300);
 	window.setWindowTitle("GBE+");

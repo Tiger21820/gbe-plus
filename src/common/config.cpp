@@ -313,6 +313,20 @@ namespace config
 	std::string osd_message = "";
 	u32 osd_count = 0;
 	u8 osd_alpha = 0xFF;
+
+	//Operating System (determined at build time)
+	//GBE+ hasn't adopted C++23 yet, so using if defined() for now
+	#if defined(GBE_SYS_WINDOWS)
+	host_os_types host_os = OS_WINDOWS;
+	#elif defined(GBE_SYS_MAC)
+	host_os_types host_os = OS_MAC;
+	#elif defined(GBE_SYS_UNIX)
+	host_os_types host_os = OS_UNIX;
+	#else
+	host_os_types host_os = OS_OTHER;
+	#endif
+
+	std::string gbe_exec_filename = "";
 }
 
 /****** Reset DMG default colors ******/
@@ -3654,6 +3668,111 @@ std::string get_game_ini_filename()
 	result = result + ".ini";
 
 	return result;
+}
+
+/****** Prints dynamically generated build info when booting GBE+ ******/
+void print_build_info()
+{
+	if(!gbe_info::get_hash().empty())
+	{
+		std::cout<<"Revision: " << gbe_info::get_hash() << "\n";
+	}
+
+	else
+	{
+		std::cout<<"Revision: N/A\n";
+	}
+
+	std::cout<<"Platform: " << gbe_info::get_platform(config::host_os);
+
+	if(!gbe_info::get_system_name().empty())
+	{
+		std::cout<<" :: " << gbe_info::get_system_name() << "\n\n";
+	}
+
+	else
+	{
+		std::cout<<" :: N/A" << "\n\n";
+	}
+}
+
+/****** Gets .desktop file for freedesktop.org platforms ******/
+std::string get_desktop_file()
+{
+	std::string desktop_file_path = "";
+
+	//Only applicable for GUI versions of GBE+
+	if((config::host_os == OS_UNIX) && (config::use_external_interfaces))
+	{
+		//Test if GBE+ has been installed - Use HOME path
+		if(config::ini_file != "gbe.ini")
+		{
+			//Test for existing .desktop file
+			const char* unix_chr = getenv("HOME");
+			std::string last_chr = "";
+
+			if(unix_chr == nullptr)
+			{
+				return "";
+			}
+		
+			else
+			{
+				desktop_file_path = unix_chr;
+			}
+
+			if(desktop_file_path.empty())
+			{
+				return "";
+			}
+		
+			else
+			{
+				last_chr = desktop_file_path[desktop_file_path.length() - 1];
+				desktop_file_path += (last_chr == "/") ? "" : "/";
+				desktop_file_path += ".local/share/applications/gbe_plus.desktop";
+
+				//Abort generation if desktop file already exists
+				if(std::filesystem::exists(desktop_file_path))
+				{
+					return desktop_file_path;
+				}
+			}
+		}
+
+		//Test if GBE+ is portable - Use local data folder
+		else
+		{
+			desktop_file_path = config::cfg_path + "data/icons/gbe_plus.desktop";
+		}
+		
+		//Installed Version - Generate new desktop file if none exists
+		//Portable Version - Always generate fresh file
+		std::string file_out = "";
+		std::string abs_exec_path = std::filesystem::absolute(config::gbe_exec_filename).string();
+		std::string abs_icon_path = std::filesystem::absolute(config::cfg_path + "data/icons/gbe_plus.png").string();
+
+		//Raw output for desktop file
+		file_out += "[Desktop Entry]\n";
+		file_out += "Type=Application\n";
+		file_out += "Version=1.10\n";
+		file_out += "Name=GBE+\n";
+		file_out += "Comment=GB Enhanced+ is a DMG/GBC/GBA/Pokemon Mini emulator and experimental NDS emulator.\n";
+		file_out += "Exec=" + abs_exec_path + "\n";
+		file_out += "Icon=" + abs_icon_path + "\n";
+		file_out += "Terminal=false\n";
+		file_out += "Categories=Game;Emulation";
+
+		std::ofstream file(desktop_file_path);
+		if(!file.is_open()) { return ""; }
+
+		file << file_out;
+		file.close();
+
+		std::cout<<"GBE::Generating desktop file\n";
+	}
+
+	return desktop_file_path;
 }
 
 /****** Parses .ini string for boolean values ******/

@@ -415,6 +415,8 @@ void NTR_LCD::reset()
 	lcd_3D_stat.view_port_x2 = 0;
 	lcd_3D_stat.view_port_y1 = 0;
 	lcd_3D_stat.view_port_y2 = 0;
+	lcd_3D_stat.view_port_width = 0;
+	lcd_3D_stat.view_port_height = 0;
 
 	lcd_3D_stat.matrix_mode = 0;
 	lcd_3D_stat.vertex_mode = 0;
@@ -4848,7 +4850,7 @@ bool NTR_LCD::lcd_read(u32 offset, std::string filename)
 	//Serialize multi sets of matrices
 	for(u32 x = 0; x < 4; x++)
 	{
-		serialize_matrix(file, last_pos_matrix[x]);
+		serialize_matrix(file, last_clip_matrix[x]);
 		serialize_matrix(file, light_vector[x]);
 		serialize_matrix(file, current_normal[x]);
 	}
@@ -4907,7 +4909,7 @@ bool NTR_LCD::lcd_write(std::string filename)
 	//Serialize multi sets of matrices
 	for(u32 x = 0; x < 4; x++)
 	{
-		serialize_matrix(file, last_pos_matrix[x]);
+		serialize_matrix(file, last_clip_matrix[x]);
 		serialize_matrix(file, light_vector[x]);
 		serialize_matrix(file, current_normal[x]);
 	}

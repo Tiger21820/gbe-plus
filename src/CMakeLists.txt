@@ -30,12 +30,12 @@ add_custom_target(gbe_info ALL
 if (UNIX AND NOT APPLE)
 	add_custom_command(TARGET gbe_info
 		PRE_BUILD
-		COMMAND /bin/sh ${CMAKE_CURRENT_SOURCE_DIR}/common/info/info.sh ${CMAKE_CURRENT_SOURCE_DIR}/common/info/ ${FINAL_INSTALL_DIR}
+		COMMAND /bin/sh ${CMAKE_CURRENT_SOURCE_DIR}/common/info/info.sh ${CMAKE_CURRENT_SOURCE_DIR}/common/info/ ${FINAL_INSTALL_DIR} ${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_BINDIR} ${CMAKE_SYSTEM_NAME}
 	)
 elseif (WIN32)
 	add_custom_command(TARGET gbe_info
 		PRE_BUILD
-		COMMAND cmd /c ${CMAKE_CURRENT_SOURCE_DIR}/common/info/info.bat ${CMAKE_CURRENT_SOURCE_DIR}/common/info/
+		COMMAND cmd /c ${CMAKE_CURRENT_SOURCE_DIR}/common/info/info.bat ${CMAKE_CURRENT_SOURCE_DIR}/common/info/ ${CMAKE_SYSTEM_NAME}
 	)
 endif()
 
@@ -66,4 +66,9 @@ if (UNIX AND NOT APPLE)
 	install(FILES gbe.ini DESTINATION ${FINAL_INSTALL_DIR})
 	install(DIRECTORY data DESTINATION ${FINAL_INSTALL_DIR})
 	install(CODE "execute_process(COMMAND chown -R ${USER}:${USER} ${FINAL_INSTALL_DIR})")
+
+	if (QT_GUI)
+		install(CODE "execute_process(COMMAND cp ${FINAL_INSTALL_DIR}/data/icons/gbe_plus.desktop /home/${USER}/.local/share/applications/)")
+		install(CODE "execute_process(COMMAND chown -R ${USER}:${USER} /home/${USER}/.local/share/applications/gbe_plus.desktop)")
+	endif()
 endif()

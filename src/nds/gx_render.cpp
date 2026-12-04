@@ -58,10 +58,6 @@ void NTR_LCD::render_geometry()
 {
 	u8 bg_priority = lcd_stat.bg_priority_a[0] + 1;
 
-	//Calculate origin coordinates based on viewport dimensions
-	u8 viewport_width = (lcd_3D_stat.view_port_x2 - lcd_3D_stat.view_port_x1);
-	u8 viewport_height = (lcd_3D_stat.view_port_y2 - lcd_3D_stat.view_port_y1);
-
 	//Plot points used for screen rendering
 	float plot_x[4];
 	float plot_y[4];
@@ -104,7 +100,7 @@ void NTR_LCD::render_geometry()
 		plot_tx[a] = lcd_3D_stat.tex_coord_x[x];
 		plot_ty[a] = lcd_3D_stat.tex_coord_y[x];
 
-		clip_matrix = last_pos_matrix[x] * gx_projection_matrix;
+		clip_matrix = last_clip_matrix[x];
 
 		temp_matrix.resize(4, 1);
 		temp_matrix[0] = vert_matrix[x];
@@ -114,8 +110,8 @@ void NTR_LCD::render_geometry()
 
 		//Generate NDS XY screen coordinate from clip matrix
 		temp_matrix = temp_matrix * clip_matrix;
- 		plot_x[a] = ceil(((temp_matrix[0] + temp_matrix[3]) * viewport_width) / ((2 * temp_matrix[3]) + lcd_3D_stat.view_port_x1));
-  		plot_y[a] = ceil(((-temp_matrix[1] + temp_matrix[3]) * viewport_height) / ((2 * temp_matrix[3]) + lcd_3D_stat.view_port_y1));
+ 		plot_x[a] = ceil(((temp_matrix[0] + temp_matrix[3]) * lcd_3D_stat.view_port_width) / ((2 * temp_matrix[3]) + lcd_3D_stat.view_port_x1));
+  		plot_y[a] = ceil(((-temp_matrix[1] + temp_matrix[3]) * lcd_3D_stat.view_port_height) / ((2 * temp_matrix[3]) + lcd_3D_stat.view_port_y1));
 
 		//Get Z coordinate, use existing data from vertex
 		if(lcd_3D_stat.z_buffering)
@@ -1276,7 +1272,6 @@ void NTR_LCD::process_gx_command()
 				else { result = (tx >> 4); }
 				if((tx & 0xF) != 0) { result += (tx & 0xF) / 16.0; }
 
-				//lcd_3D_stat.tex_coord_x[lcd_3D_stat.vertex_list_index] = result;
 				lcd_3D_stat.last_tx = result;
 
 				//Texture Y
@@ -1292,7 +1287,6 @@ void NTR_LCD::process_gx_command()
 				else { result = (ty >> 4); }
 				if((ty & 0xF) != 0) { result += (ty & 0xF) / 16.0; }
 
-				//lcd_3D_stat.tex_coord_y[lcd_3D_stat.vertex_list_index] = result;
 				lcd_3D_stat.last_ty = result;
 
 				//Transform TX and TY by texture matrix
@@ -1371,7 +1365,7 @@ void NTR_LCD::process_gx_command()
 				lcd_3D_stat.last_y = temp_result[0];
 				lcd_3D_stat.last_z = temp_result[3];
 
-				last_pos_matrix[real_index] = gx_position_matrix;
+				last_clip_matrix[real_index] = gx_position_matrix * gx_projection_matrix;
 
 				//Set vertex color
 				vert_colors[lcd_3D_stat.vertex_list_index] = lcd_3D_stat.vertex_color;
@@ -1438,7 +1432,7 @@ void NTR_LCD::process_gx_command()
 				lcd_3D_stat.last_y = temp_result[1];
 				lcd_3D_stat.last_z = temp_result[2];
 
-				last_pos_matrix[real_index] = gx_position_matrix;
+				last_clip_matrix[real_index] = gx_position_matrix * gx_projection_matrix;
 
 				//Set vertex color
 				vert_colors[lcd_3D_stat.vertex_list_index] = lcd_3D_stat.vertex_color;
@@ -1535,7 +1529,7 @@ void NTR_LCD::process_gx_command()
 					lcd_3D_stat.last_z = temp_result[1];
 				}
 
-				last_pos_matrix[real_index] = gx_position_matrix;
+				last_clip_matrix[real_index] = gx_position_matrix * gx_projection_matrix;
 
 				//Set vertex color
 				vert_colors[lcd_3D_stat.vertex_list_index] = lcd_3D_stat.vertex_color;
@@ -1601,7 +1595,7 @@ void NTR_LCD::process_gx_command()
 				current_poly[(4 + real_index)] = lcd_3D_stat.last_y;
 				current_poly[(8 + real_index)] = lcd_3D_stat.last_z;
 
-				last_pos_matrix[real_index] = gx_position_matrix;
+				last_clip_matrix[real_index] = gx_position_matrix * gx_projection_matrix;
 
 				//Set vertex color
 				vert_colors[lcd_3D_stat.vertex_list_index] = lcd_3D_stat.vertex_color;
@@ -1790,6 +1784,10 @@ void NTR_LCD::process_gx_command()
 			lcd_3D_stat.view_port_x2 = lcd_3D_stat.command_parameters[1];
 			lcd_3D_stat.view_port_y1 = (lcd_3D_stat.command_parameters[2] & 0xBF);
 			lcd_3D_stat.view_port_x1 = lcd_3D_stat.command_parameters[3];
+
+			lcd_3D_stat.view_port_width = (lcd_3D_stat.view_port_x2 - lcd_3D_stat.view_port_x1);
+			lcd_3D_stat.view_port_height = (lcd_3D_stat.view_port_y2 - lcd_3D_stat.view_port_y1);
+
 			break;
 
 		//BOX_TEST
@@ -2461,7 +2459,7 @@ void NTR_LCD::build_verts(u8 &l_size, u8 &r_index)
 					vert_colors[0] = vert_colors[1];
 					lcd_3D_stat.tex_coord_x[0] = lcd_3D_stat.tex_coord_x[1]; 
 					lcd_3D_stat.tex_coord_y[0] = lcd_3D_stat.tex_coord_y[1];
-					last_pos_matrix[0] = last_pos_matrix[1];
+					last_clip_matrix[0] = last_clip_matrix[1];
 
 					//New V1 = Old V2
 					current_poly[1] = last_poly[2];
@@ -2470,7 +2468,7 @@ void NTR_LCD::build_verts(u8 &l_size, u8 &r_index)
 					vert_colors[1] = vert_colors[2];
 					lcd_3D_stat.tex_coord_x[1] = lcd_3D_stat.tex_coord_x[2]; 
 					lcd_3D_stat.tex_coord_y[1] = lcd_3D_stat.tex_coord_y[2];
-					last_pos_matrix[1] = last_pos_matrix[2];
+					last_clip_matrix[1] = last_clip_matrix[2];
 
 					lcd_3D_stat.tex_coord_x[2] = temp_x;
 					lcd_3D_stat.tex_coord_y[2] = temp_y;
@@ -2502,7 +2500,7 @@ void NTR_LCD::build_verts(u8 &l_size, u8 &r_index)
 					vert_colors[0] = vert_colors[2];
 					lcd_3D_stat.tex_coord_x[0] = lcd_3D_stat.tex_coord_x[2];
 					lcd_3D_stat.tex_coord_y[0] = lcd_3D_stat.tex_coord_y[2];
-					last_pos_matrix[0] = last_pos_matrix[2];
+					last_clip_matrix[0] = last_clip_matrix[2];
 
 					//New V1 = Old V3
 					current_poly[1] = last_poly[3];
@@ -2511,7 +2509,7 @@ void NTR_LCD::build_verts(u8 &l_size, u8 &r_index)
 					vert_colors[1] = vert_colors[3];
 					lcd_3D_stat.tex_coord_x[1] = lcd_3D_stat.tex_coord_x[3]; 
 					lcd_3D_stat.tex_coord_y[1] = lcd_3D_stat.tex_coord_y[3];
-					last_pos_matrix[1] = last_pos_matrix[3];
+					last_clip_matrix[1] = last_clip_matrix[3];
 
 					lcd_3D_stat.tex_coord_x[2] = temp_x;
 					lcd_3D_stat.tex_coord_y[2] = temp_y;

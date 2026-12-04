@@ -34,6 +34,9 @@ bool save_cheats_file();
 void get_firmware_hashes();
 std::string get_game_ini_filename();
 
+void print_build_info();
+std::string get_desktop_file();
+
 bool parse_ini_bool(std::string ini_item, std::string search_item, bool &ini_bool, std::vector <std::string> &ini_opts, u32 &ini_pos);
 bool parse_ini_str(std::string ini_item, std::string search_item, std::string &ini_str, std::vector <std::string> &ini_opts, u32 &ini_pos);
 bool parse_ini_number(std::string ini_item, std::string search_item, u32 &ini_num, std::vector <std::string> &ini_opts, u32 &ini_pos, u32 min, u32 max);
@@ -46,6 +49,7 @@ bool load_osd_font();
 void draw_osd_msg(std::string osd_text, std::vector <u32> &osd_surface, u8 x_offset, u8 y_offset);
 void draw_osd_msg(std::string osd_text, u32* osd_surface, u8 x_offset, u8 y_offset, u32 size);
 void draw_osd_msg(std::string osd_text, std::vector <u32> &osd_surface, u8 x_offset, u8 y_offset, u32 width);
+void set_osd_msg(std::string osd_text);
 
 bool load_virtual_cursor();
 
@@ -174,6 +178,14 @@ enum sio_devices_types
 	SIO_GBA_WIRELESS_ADAPTER = 20,
 	SIO_VAUS_CONTROLLER = 21,
 	SIO_WORKBOY = 22,
+};
+
+enum host_os_types
+{
+	OS_WINDOWS = 0,
+	OS_MAC = 1,
+	OS_UNIX = 2,
+	OS_OTHER = 3,
 };
 
 namespace config
@@ -371,6 +383,9 @@ namespace config
 	extern u32 vc_wait;
 	extern u32 vc_timeout;
 	extern u8 vc_opacity;
+
+	extern host_os_types host_os;
+	extern std::string gbe_exec_filename;
 
 	//Function pointer for external software rendering
 	//This function is provided by frontends that will not rely on SDL

@@ -1154,7 +1154,7 @@ void ARM7::mem_check_32(u32 addr, u32& value, bool load_store)
 	if(load_store)
 	{
 		//Misaligned LDR or SWP
-		if((addr & 0x1) || (addr & 0x2)) 
+		if(addr & 0x3) 
 		{
 			normal_operation = false;
 
@@ -1225,7 +1225,7 @@ void ARM7::mem_check_32(u32 addr, u32& value, bool load_store)
 	else
 	{
 		//Misaligned STR
-		if((addr & 0x1) || (addr & 0x2)) 
+		if(addr & 0x3) 
 		{
 			normal_operation = false;
 
@@ -1269,9 +1269,9 @@ void ARM7::mem_check_16(u32 addr, u32& value, bool load_store)
 			value = mem->read_u16(reg.r15);
 		}
 
-		//Return 0 for certain readable I/O and Write-Only
 		switch(addr)
 		{
+			//Return opcode instruction at PC when reading certain write-only I/O
 			case 0x4000010:
 			case 0x4000012:
 			case 0x4000014:
@@ -1308,19 +1308,33 @@ void ARM7::mem_check_16(u32 addr, u32& value, bool load_store)
 			case 0x400005A:
 			case 0x400005C:
 			case 0x400005E:
-			case 0x4000066:
-			case 0x400006E:
-			case 0x4000076:
-			case 0x400007A:
-			case 0x400007E:
-			case 0x4000086:
-			case 0x400008A:
 			case 0x400008C:
 			case 0x400008E:
+			case 0x40000A0:
+			case 0x40000A2:
+			case 0x40000A4:
+			case 0x40000A6:
 			case 0x40000A8:
 			case 0x40000AA:
 			case 0x40000AC:
 			case 0x40000AE:
+			case 0x40000B0:
+			case 0x40000B2:
+			case 0x40000B4:
+			case 0x40000B6:
+			case 0x40000BC:
+			case 0x40000BE:
+			case 0x40000C0:
+			case 0x40000C2:
+			case 0x40000C6:
+			case 0x40000C8:
+			case 0x40000CA:
+			case 0x40000CC:
+			case 0x40000CE:
+			case 0x40000D4:
+			case 0x40000D6:
+			case 0x40000D8:
+			case 0x40000DA:
 			case 0x40000E0:
 			case 0x40000E2:
 			case 0x40000E4:
@@ -1336,7 +1350,33 @@ void ARM7::mem_check_16(u32 addr, u32& value, bool load_store)
 			case 0x40000F8:
 			case 0x40000FA:
 			case 0x40000FC:
-			case 0x40000FE: value = 0; normal_operation = false; break;
+			case 0x40000FE:
+				value = mem->read_u16(reg.r15);
+				normal_operation = false;
+				break;
+
+			//Return zero when reading certain unused I/O or special case write-only I/O
+			case 0x4000066:
+			case 0x400006A:
+			case 0x400006E:
+			case 0x4000076:
+			case 0x400007A:
+			case 0x400007E:
+			case 0x4000086:
+			case 0x400008A:
+			case 0x40000B8:
+			case 0x40000C4:
+			case 0x40000D0:
+			case 0x40000DC:
+			case 0x4000136:
+			case 0x4000142:
+			case 0x400015A:
+			case 0x4000206:
+			case 0x400020A:
+			case 0x4000302:
+				value = 0;
+				normal_operation = false;
+				break;
 		}
 
 		//Return specific values when trying to read BIOS when PC is not within the BIOS
@@ -1363,6 +1403,7 @@ void ARM7::mem_check_16(u32 addr, u32& value, bool load_store)
 		//Misaligned STR
 		if(addr & 0x1) 
 		{
+			printf("UNALIGNED 16 -> 0x%x : 0x%x\n", addr, value);
 			normal_operation = false;
 
 			//Force alignment by word, but that's all, no rotation

@@ -269,7 +269,7 @@ gen_settings::gen_settings(QWidget *parent) : QDialog(parent)
 
 	//General settings - Emulated CPU Speed
 	QWidget* overclock_set = new QWidget(general);
-	QLabel* overclock_label = new QLabel("Emulated CPU Speed", overclock_set);
+	QLabel* overclock_label = new QLabel("Emulated CPU Speed : ", overclock_set);
 	overclock = new QComboBox(overclock_set);
 	overclock->setToolTip("Changes the emulated CPU speed. More demanding, but reduces lag that happens on real hardware. May break some games.");
 	overclock->addItem("1x");
@@ -516,7 +516,7 @@ gen_settings::gen_settings(QWidget *parent) : QDialog(parent)
 	QWidget* mic_enable_set = new QWidget(sound);
 	QLabel* mic_enable_label = new QLabel("Enable Microphone Recording");
 	mic_enable = new QCheckBox(mic_enable_set);
-	mic_enable->setToolTip("Enables stereo sound output.");
+	mic_enable->setToolTip("Enables microphone input.");
 	mic_enable->setChecked(true);
 
 	QHBoxLayout* mic_enable_layout = new QHBoxLayout;
@@ -1186,28 +1186,28 @@ gen_settings::gen_settings(QWidget *parent) : QDialog(parent)
 
 	//Virtual Cursor Settings - Opacity
 	vc_opacity_set = new QWidget(controls);
-	QLabel* vc_opacity_label = new QLabel("Virtual Cursor Opacity", vc_opacity_set);
+	QLabel* vc_opacity_label = new QLabel("Virtual Cursor Opacity : ", vc_opacity_set);
 	vc_opacity = new QSpinBox(vc_opacity_set);
 	vc_opacity->setMinimum(0);
 	vc_opacity->setMaximum(31);
 
 	QHBoxLayout* vc_opacity_layout = new QHBoxLayout;
 	vc_opacity_layout->setAlignment(Qt::AlignTop | Qt::AlignLeft);
-	vc_opacity_layout->addWidget(vc_opacity);
 	vc_opacity_layout->addWidget(vc_opacity_label);
+	vc_opacity_layout->addWidget(vc_opacity);
 	vc_opacity_set->setLayout(vc_opacity_layout);
 
 	//Virtual Cursor Settings - Timeout
 	vc_timeout_set = new QWidget(controls);
-	QLabel* vc_timeout_label = new QLabel("Virtual Cursor Timeout", vc_timeout_set);
+	QLabel* vc_timeout_label = new QLabel("Virtual Cursor Timeout : ", vc_timeout_set);
 	vc_timeout = new QSpinBox(vc_timeout_set);
 	vc_timeout->setMinimum(0);
 	vc_timeout->setMaximum(1800);
 
 	QHBoxLayout* vc_timeout_layout = new QHBoxLayout;
 	vc_timeout_layout->setAlignment(Qt::AlignTop | Qt::AlignLeft);
-	vc_timeout_layout->addWidget(vc_timeout);
 	vc_timeout_layout->addWidget(vc_timeout_label);
+	vc_timeout_layout->addWidget(vc_timeout);
 	vc_timeout_set->setLayout(vc_timeout_layout);
 
 	//Virtual Cursor Settings - Virtual Cursor Bitmap File
@@ -1651,6 +1651,7 @@ gen_settings::gen_settings(QWidget *parent) : QDialog(parent)
 	connect(freq, SIGNAL(currentIndexChanged(int)), this, SLOT(sample_rate_change()));
 	connect(sound_samples, SIGNAL(valueChanged(int)), this, SLOT(sample_size_change()));
 	connect(audio_driver, SIGNAL(currentIndexChanged(int)), this, SLOT(audio_driver_change()));
+	connect(mic_enable, SIGNAL(stateChanged(int)), this, SLOT(set_mic()));
 	connect(mic_select, SIGNAL(currentIndexChanged(int)), this, SLOT(microphone_change()));
 	connect(sound_on, SIGNAL(stateChanged(int)), this, SLOT(mute()));
 	connect(dead_zone, SIGNAL(valueChanged(int)), this, SLOT(dead_zone_change()));
@@ -2332,7 +2333,11 @@ void gen_settings::set_ini_options()
 	netplay_id->setValue(config::netplay_id);
 	ip_address->setText(QString::fromStdString(config::netplay_client_ip));
 	gbma_address->setText(QString::fromStdString(config::gbma_server));
+
+	//Make sure to restore original port. setValue() ends up calling update_gbma_port()
+	u16 old_port = config::gbma_server_http_port;
 	gbma_port->setValue(config::gbma_server_http_port);
+	config::gbma_server_http_port = old_port;
 
 	dmg_bios->setText(path_1);
 	gbc_bios->setText(path_2);
@@ -2794,6 +2799,24 @@ void gen_settings::mute()
 			config::volume = 0;
 			volume->setEnabled(false);
 		}
+	}
+}
+
+/****** Enables or disables microphone input widgets ******/
+void gen_settings::set_mic()
+{
+	//Note this only affects what widgets are displayed
+	//Microphone enable/disable only applies on core boot!
+	if(mic_enable->isChecked())
+	{
+		mic_select->setEnabled(true);
+		mic_sens->setEnabled(true);
+	}
+
+	else
+	{
+		mic_select->setEnabled(false);
+		mic_sens->setEnabled(false);
 	}
 }
 
